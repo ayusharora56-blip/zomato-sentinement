@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState } = React;
+
+const COLORS = {
+  bg: "#0A0A0F",
+  card: "#13131A",
+  cardHover: "#1A1A24",
+  red: "#E53935",
+  redSoft: "#FF6B6B",
+  green: "#43A047",
+  greenSoft: "#66BB6A",
+  yellow: "#FFB300",
+  yellowSoft: "#FFD54F",
+  accent: "#E23744",
+  accentSoft: "#FF5A67",
+  text: "#E8E8EC",
+  textDim: "#8888A0",
+  border: "#2A2A3A",
+  white: "#FFFFFF",
+};
+
+const ratingDist = { 1: 330, 2: 38, 3: 27, 4: 24, 5: 61 };
+const totalReviews = 480;
+const avgRating = 1.85;
+
+const journeyStages = [
+  { id: 1, name: "App Discovery & Onboarding", count: 91, pct: 19.0, pos: 41.8, neg: 52.7, neu: 5.5, avg: 2.8, icon: "📱", type: "platform" },
+  { id: 2, name: "Browsing & Selection", count: 48, pct: 10.0, pos: 56.2, neg: 35.4, neu: 8.3, avg: 3.42, icon: "🔍", type: "platform" },
+  { id: 3, name: "Order Placement & Cart", count: 17, pct: 3.5, pos: 35.3, neg: 64.7, neu: 0, avg: 2.29, icon: "🛒", type: "platform" },
+  { id: 4, name: "Pricing & Value", count: 52, pct: 10.8, pos: 19.2, neg: 65.4, neu: 15.4, avg: 2.08, icon: "💰", type: "both" },
+  { id: 5, name: "Payment", count: 92, pct: 19.2, pos: 13.0, neg: 78.3, neu: 8.7, avg: 1.75, icon: "💳", type: "platform" },
+  { id: 6, name: "Offers & Membership", count: 103, pct: 21.5, pos: 31.1, neg: 63.1, neu: 5.8, avg: 2.35, icon: "🎫", type: "both" },
+  { id: 7, name: "Waiting & Tracking", count: 106, pct: 22.1, pos: 22.6, neg: 72.6, neu: 4.7, avg: 2.03, icon: "⏳", type: "both" },
+  { id: 8, name: "Delivery Experience", count: 208, pct: 43.3, pos: 16.8, neg: 76.9, neu: 6.3, avg: 1.85, icon: "🚴", type: "non-platform" },
+  { id: 9, name: "Food Quality & Packaging", count: 83, pct: 17.3, pos: 25.3, neg: 66.3, neu: 8.4, avg: 2.23, icon: "🍔", type: "non-platform" },
+  { id: 10, name: "Post-Order Support", count: 208, pct: 43.3, pos: 8.7, neg: 88.5, neu: 2.9, avg: 1.46, icon: "🤖", type: "platform" },
+  { id: 11, name: "Cancellation & Refunds", count: 136, pct: 28.3, pos: 2.2, neg: 91.9, neu: 5.9, avg: 1.29, icon: "❌", type: "platform" },
+  { id: 12, name: "Trust & Transparency", count: 99, pct: 20.6, pos: 3.0, neg: 93.9, neu: 3.0, avg: 1.24, icon: "⚠️", type: "both" },
+  { id: 13, name: "Retention vs Churn", count: 81, pct: 16.9, pos: 12.3, neg: 85.2, neu: 2.5, avg: 1.69, icon: "📉", type: "both" },
+];
+
+const keywordData = [
+  { keyword: "Poor Customer Service", count: 149, pct: 31.0, pos: 12.8, neg: 85.2, neu: 2.0, avg: 1.6, stage: "Post-Order Support", severity: "critical" },
+  { keyword: "Late Delivery", count: 125, pct: 26.0, pos: 8.0, neg: 85.6, neu: 6.4, avg: 1.52, stage: "Delivery Experience", severity: "critical" },
+  { keyword: "Delivery Partner Issues", count: 105, pct: 21.9, pos: 13.3, neg: 83.8, neu: 2.9, avg: 1.64, stage: "Delivery Experience", severity: "critical" },
+  { keyword: "Payment Problems", count: 92, pct: 19.2, pos: 13.0, neg: 78.3, neu: 8.7, avg: 1.75, stage: "Payment", severity: "high" },
+  { keyword: "Refund Issues", count: 84, pct: 17.5, pos: 3.6, neg: 92.9, neu: 3.6, avg: 1.3, stage: "Cancellation & Refunds", severity: "critical" },
+  { keyword: "Cancellation Policy", count: 80, pct: 16.7, pos: 0.0, neg: 92.5, neu: 7.5, avg: 1.23, stage: "Cancellation & Refunds", severity: "critical" },
+  { keyword: "Offers/Discounts", count: 73, pct: 15.2, pos: 41.1, neg: 50.7, neu: 8.2, avg: 2.78, stage: "Offers & Membership", severity: "medium" },
+  { keyword: "App Interface/UI", count: 60, pct: 12.5, pos: 43.3, neg: 50.0, neu: 6.7, avg: 2.88, stage: "App Discovery", severity: "medium" },
+  { keyword: "Uninstall/Switch Intent", count: 59, pct: 12.3, pos: 8.5, neg: 91.5, neu: 0.0, avg: 1.41, stage: "Churn", severity: "critical" },
+  { keyword: "Scam/Fraud Perception", count: 58, pct: 12.1, pos: 0.0, neg: 96.6, neu: 3.4, avg: 1.14, stage: "Trust", severity: "critical" },
+  { keyword: "On-time Delivery", count: 55, pct: 11.5, pos: 45.5, neg: 52.7, neu: 1.8, avg: 2.84, stage: "Delivery Experience", severity: "medium" },
+  { keyword: "Ease of Use", count: 48, pct: 10.0, pos: 79.2, neg: 14.6, neu: 6.2, avg: 4.23, stage: "App Discovery", severity: "strength" },
+  { keyword: "GPS/Location Errors", count: 48, pct: 10.0, pos: 8.3, neg: 81.2, neu: 10.4, avg: 1.62, stage: "Delivery Experience", severity: "high" },
+  { keyword: "Declining Quality", count: 48, pct: 10.0, pos: 6.2, neg: 85.4, neu: 8.3, avg: 1.58, stage: "Retention", severity: "critical" },
+  { keyword: "ETA Inaccuracy", count: 46, pct: 9.6, pos: 8.7, neg: 87.0, neu: 4.3, avg: 1.46, stage: "Waiting & Tracking", severity: "critical" },
+  { keyword: "Chatbot/AI Support", count: 45, pct: 9.4, pos: 2.2, neg: 93.3, neu: 4.4, avg: 1.27, stage: "Post-Order Support", severity: "critical" },
+  { keyword: "Membership Value", count: 44, pct: 9.2, pos: 15.9, neg: 81.8, neu: 2.3, avg: 1.7, stage: "Offers & Membership", severity: "high" },
+  { keyword: "Overall Satisfaction", count: 44, pct: 9.2, pos: 68.2, neg: 27.3, neu: 4.5, avg: 3.8, stage: "Delight", severity: "strength" },
+  { keyword: "Restaurant Variety", count: 43, pct: 9.0, pos: 67.4, neg: 23.3, neu: 9.3, avg: 3.81, stage: "Browsing", severity: "strength" },
+  { keyword: "Food Quality", count: 43, pct: 9.0, pos: 37.2, neg: 55.8, neu: 7.0, avg: 2.67, stage: "Food Quality", severity: "high" },
+  { keyword: "Tip Auto-Added", count: 43, pct: 9.0, pos: 7.0, neg: 90.7, neu: 2.3, avg: 1.35, stage: "Trust", severity: "critical" },
+  { keyword: "Smooth Experience", count: 38, pct: 7.9, pos: 76.3, neg: 23.7, neu: 0.0, avg: 3.95, stage: "Delight", severity: "strength" },
+  { keyword: "Loyalty/Long-term User", count: 36, pct: 7.5, pos: 22.2, neg: 72.2, neu: 5.6, avg: 2.11, stage: "Retention", severity: "high" },
+  { keyword: "Missing Items", count: 33, pct: 6.9, pos: 0.0, neg: 100.0, neu: 0.0, avg: 1.06, stage: "Food Quality", severity: "critical" },
+  { keyword: "Menu/Photos Quality", count: 33, pct: 6.9, pos: 33.3, neg: 60.6, neu: 6.1, avg: 2.48, stage: "Browsing", severity: "medium" },
+  { keyword: "Live Tracking", count: 27, pct: 5.6, pos: 77.8, neg: 18.5, neu: 3.7, avg: 4.15, stage: "Waiting & Tracking", severity: "strength" },
+  { keyword: "Complaint Resolution", count: 27, pct: 5.6, pos: 3.7, neg: 96.3, neu: 0.0, avg: 1.19, stage: "Post-Order Support", severity: "critical" },
+  { keyword: "High Prices/Overpriced", count: 27, pct: 5.6, pos: 14.8, neg: 70.4, neu: 14.8, avg: 1.89, stage: "Pricing", severity: "high" },
+  { keyword: "Platform Fee", count: 26, pct: 5.4, pos: 23.1, neg: 61.5, neu: 15.4, avg: 2.15, stage: "Pricing", severity: "high" },
+  { keyword: "Coupon Instead of Refund", count: 22, pct: 4.6, pos: 22.7, neg: 72.7, neu: 4.5, avg: 2.05, stage: "Refunds", severity: "high" },
+  { keyword: "No Refund on Cancel", count: 20, pct: 4.2, pos: 0.0, neg: 90.0, neu: 10.0, avg: 1.35, stage: "Cancellation", severity: "critical" },
+  { keyword: "Order Stacking/Clubbing", count: 18, pct: 3.8, pos: 0.0, neg: 100.0, neu: 0.0, avg: 1.0, stage: "Delivery Experience", severity: "critical" },
+  { keyword: "Wrong Order", count: 17, pct: 3.5, pos: 11.8, neg: 88.2, neu: 0.0, avg: 1.53, stage: "Food Quality", severity: "critical" },
+  { keyword: "Rude Support Staff", count: 16, pct: 3.3, pos: 0.0, neg: 87.5, neu: 12.5, avg: 1.25, stage: "Post-Order Support", severity: "high" },
+  { keyword: "Food Spillage/Damaged", count: 13, pct: 2.7, pos: 7.7, neg: 92.3, neu: 0.0, avg: 1.31, stage: "Food Quality", severity: "high" },
+  { keyword: "Hidden Charges", count: 9, pct: 1.9, pos: 11.1, neg: 77.8, neu: 11.1, avg: 1.89, stage: "Pricing", severity: "high" },
+  { keyword: "Packaging Charges", count: 7, pct: 1.5, pos: 0.0, neg: 71.4, neu: 28.6, avg: 1.71, stage: "Pricing", severity: "medium" },
+  { keyword: "Portion/Quantity Issues", count: 7, pct: 1.5, pos: 14.3, neg: 85.7, neu: 0.0, avg: 1.57, stage: "Food Quality", severity: "high" },
+  { keyword: "No Human Support Access", count: 6, pct: 1.2, pos: 0.0, neg: 100.0, neu: 0.0, avg: 1.17, stage: "Post-Order Support", severity: "critical" },
+  { keyword: "Cart Glitches", count: 4, pct: 0.8, pos: 25.0, neg: 75.0, neu: 0.0, avg: 1.75, stage: "Order Placement", severity: "medium" },
+];
+
+const SeverityBadge = ({ severity }) => {
+  const colors = {
+    critical: { bg: "#3D1114", text: "#FF6B6B", border: "#5C1A1F" },
+    high: { bg: "#3D2B11", text: "#FFB74D", border: "#5C4019" },
+    medium: { bg: "#2B3D11", text: "#C6E060", border: "#405C19" },
+    strength: { bg: "#113D1A", text: "#66BB6A", border: "#195C27" },
+  };
+  const c = colors[severity] || colors.medium;
+  return (
+    <span style={{ padding: "2px 8px", borderRadius: 4, fontSize: 10, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", background: c.bg, color: c.text, border: `1px solid ${c.border}` }}>
+      {severity}
+    </span>
+  );
+};
+
+const SentimentBar = ({ pos, neg, neu, height = 8 }) => (
+  <div style={{ display: "flex", borderRadius: 4, overflow: "hidden", height, width: "100%" }}>
+    {neg > 0 && <div style={{ width: `${neg}%`, background: COLORS.redSoft, transition: "width 0.5s" }} />}
+    {neu > 0 && <div style={{ width: `${neu}%`, background: COLORS.yellowSoft, transition: "width 0.5s" }} />}
+    {pos > 0 && <div style={{ width: `${pos}%`, background: COLORS.greenSoft, transition: "width 0.5s" }} />}
+  </div>
+);
+
+const StarRating = ({ rating }) => {
+  const full = Math.floor(rating);
+  const partial = rating - full;
+  return (
+    <span style={{ fontSize: 13, letterSpacing: 1 }}>
+      {"★".repeat(full)}
+      {partial >= 0.5 ? "½" : ""}
+      <span style={{ opacity: 0.2 }}>{"★".repeat(5 - full - (partial >= 0.5 ? 1 : 0))}</span>
+    </span>
+  );
+};
+
+const MetricCard = ({ label, value, sub, color }) => (
+  <div style={{ background: COLORS.card, borderRadius: 12, padding: "18px 20px", border: `1px solid ${COLORS.border}`, flex: 1, minWidth: 140 }}>
+    <div style={{ fontSize: 11, color: COLORS.textDim, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 6, fontWeight: 600 }}>{label}</div>
+    <div style={{ fontSize: 28, fontWeight: 800, color: color || COLORS.text, lineHeight: 1 }}>{value}</div>
+    {sub && <div style={{ fontSize: 11, color: COLORS.textDim, marginTop: 4 }}>{sub}</div>}
+  </div>
+);
+
+const sections = ["overview", "journey", "keywords", "platform", "nonplatform", "gaps", "recommendations"];
+const sectionLabels = ["Executive Summary", "Customer Journey", "Keyword Analysis", "Platform Experience", "Non-Platform Experience", "Critical Gaps", "Recommendations"];
+
+function ZomatoReport() {
+  const [activeSection, setActiveSection] = useState("overview");
+  const [keywordFilter, setKeywordFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("count");
+
+  const filteredKeywords = keywordData
+    .filter(k => keywordFilter === "all" || k.severity === keywordFilter)
+    .sort((a, b) => sortBy === "count" ? b.count - a.count : sortBy === "neg" ? b.neg - a.neg : a.avg - b.avg);
+
+  const platformStages = journeyStages.filter(s => s.type === "platform" || s.type === "both");
+  const nonPlatformStages = journeyStages.filter(s => s.type === "non-platform" || s.type === "both");
+
+  return (
+    <div style={{ fontFamily: "'DM Sans', 'Segoe UI', system-ui, sans-serif", background: COLORS.bg, color: COLORS.text, minHeight: "100vh", lineHeight: 1.6 }}>
+      <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+      {/* HEADER */}
+      <div style={{ background: "linear-gradient(135deg, #1A0A0C 0%, #0A0A0F 50%, #0C0A1A 100%)", borderBottom: `1px solid ${COLORS.border}`, padding: "32px 32px 24px" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+            <div style={{ width: 40, height: 40, borderRadius: 10, background: COLORS.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 800, color: "#fff" }}>Z</div>
+            <div>
+              <div style={{ fontSize: 11, color: COLORS.accent, textTransform: "uppercase", letterSpacing: 2, fontWeight: 700 }}>Zomato Play Store Reviews</div>
+              <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, color: COLORS.white, letterSpacing: -0.5 }}>Sentiment Analysis & Customer Journey Report</h1>
+            </div>
+          </div>
+          <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 8 }}>480 Reviews Analyzed · Full Customer Journey Mapping · Platform & Non-Platform Experience Audit</div>
+
+          {/* NAV */}
+          <div style={{ display: "flex", gap: 4, marginTop: 20, flexWrap: "wrap" }}>
+            {sections.map((s, i) => (
+              <button key={s} onClick={() => setActiveSection(s)}
+                style={{ padding: "7px 14px", borderRadius: 6, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 600, fontFamily: "inherit",
+                  background: activeSection === s ? COLORS.accent : "transparent",
+                  color: activeSection === s ? "#fff" : COLORS.textDim,
+                  transition: "all 0.2s" }}>
+                {sectionLabels[i]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "28px 32px 60px" }}>
+
+        {/* ==================== EXECUTIVE SUMMARY ==================== */}
+        {activeSection === "overview" && (
+          <div>
+            <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 28 }}>
+              <MetricCard label="Total Reviews" value="480" sub="Play Store reviews analyzed" />
+              <MetricCard label="Avg Rating" value="1.85" sub="out of 5.0 stars" color={COLORS.redSoft} />
+              <MetricCard label="Negative Reviews" value="76.7%" sub="368 reviews ≤ 2 stars" color={COLORS.redSoft} />
+              <MetricCard label="Positive Reviews" value="17.7%" sub="85 reviews ≥ 4 stars" color={COLORS.greenSoft} />
+              <MetricCard label="Neutral Reviews" value="5.6%" sub="27 reviews = 3 stars" color={COLORS.yellowSoft} />
+            </div>
+
+            {/* Rating Distribution */}
+            <div style={{ background: COLORS.card, borderRadius: 12, padding: 24, border: `1px solid ${COLORS.border}`, marginBottom: 24 }}>
+              <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 700, color: COLORS.white }}>Rating Distribution</h3>
+              {[5, 4, 3, 2, 1].map(r => (
+                <div key={r} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
+                  <span style={{ width: 30, fontSize: 13, fontWeight: 600, color: r >= 4 ? COLORS.greenSoft : r === 3 ? COLORS.yellowSoft : COLORS.redSoft }}>{r}★</span>
+                  <div style={{ flex: 1, height: 20, background: "#1E1E2E", borderRadius: 4, overflow: "hidden" }}>
+                    <div style={{ height: "100%", width: `${(ratingDist[r] / totalReviews) * 100}%`, borderRadius: 4,
+                      background: r >= 4 ? COLORS.greenSoft : r === 3 ? COLORS.yellowSoft : COLORS.redSoft, transition: "width 0.8s ease" }} />
+                  </div>
+                  <span style={{ width: 45, textAlign: "right", fontSize: 13, fontWeight: 600, fontFamily: "'JetBrains Mono', monospace" }}>{ratingDist[r]}</span>
+                  <span style={{ width: 45, textAlign: "right", fontSize: 11, color: COLORS.textDim }}>{(ratingDist[r] / totalReviews * 100).toFixed(1)}%</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Key Findings */}
+            <div style={{ background: COLORS.card, borderRadius: 12, padding: 24, border: `1px solid ${COLORS.border}`, marginBottom: 24 }}>
+              <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 700, color: COLORS.white }}>Key Findings at a Glance</h3>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                <div style={{ padding: 16, background: "#1C1118", borderRadius: 8, border: "1px solid #3D1114" }}>
+                  <div style={{ fontSize: 11, color: COLORS.redSoft, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: 700, marginBottom: 8 }}>Top Pain Points</div>
+                  {[
+                    { t: "Post-Order Customer Support", v: "88.5% negative — worst rated touchpoint (1.46 avg)" },
+                    { t: "Cancellation & Refund System", v: "91.9% negative — near-zero positive sentiment" },
+                    { t: "Trust & Transparency", v: "93.9% negative — fraud/scam perception at 96.6% negative" },
+                    { t: "Delivery Delays & Order Stacking", v: "85.6% negative — order clubbing at 100% negative" },
+                    { t: "Chatbot-Only Support", v: "93.3% negative — users can't reach humans at all" },
+                  ].map((item, i) => (
+                    <div key={i} style={{ marginBottom: 10 }}>
+                      <div style={{ fontWeight: 700, fontSize: 13, color: COLORS.text }}>{item.t}</div>
+                      <div style={{ fontSize: 11, color: COLORS.textDim }}>{item.v}</div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{ padding: 16, background: "#111C14", borderRadius: 8, border: "1px solid #193D1A" }}>
+                  <div style={{ fontSize: 11, color: COLORS.greenSoft, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: 700, marginBottom: 8 }}>Strengths to Leverage</div>
+                  {[
+                    { t: "App Ease of Use", v: "79.2% positive (4.23 avg) — strongest signal in entire dataset" },
+                    { t: "Live Tracking Feature", v: "77.8% positive (4.15 avg) — users love real-time visibility" },
+                    { t: "Smooth UX When Working", v: "76.3% positive (3.95 avg) — core platform experience is solid" },
+                    { t: "Restaurant Variety", v: "67.4% positive (3.81 avg) — strong marketplace breadth" },
+                    { t: "Overall Satisfaction (happy users)", v: "68.2% positive (3.8 avg) — satisfied users are genuinely delighted" },
+                  ].map((item, i) => (
+                    <div key={i} style={{ marginBottom: 10 }}>
+                      <div style={{ fontWeight: 700, fontSize: 13, color: COLORS.text }}>{item.t}</div>
+                      <div style={{ fontSize: 11, color: COLORS.textDim }}>{item.v}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Overall Sentiment */}
+            <div style={{ background: COLORS.card, borderRadius: 12, padding: 24, border: `1px solid ${COLORS.border}` }}>
+              <h3 style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 700, color: COLORS.white }}>Overall Sentiment Split</h3>
+              <SentimentBar pos={17.7} neg={76.7} neu={5.6} height={28} />
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12 }}>
+                <span style={{ color: COLORS.redSoft }}>■ Negative 76.7%</span>
+                <span style={{ color: COLORS.yellowSoft }}>■ Neutral 5.6%</span>
+                <span style={{ color: COLORS.greenSoft }}>■ Positive 17.7%</span>
+              </div>
+              <div style={{ marginTop: 16, padding: 14, background: "#1C1118", borderRadius: 8, fontSize: 13, color: COLORS.textDim, border: "1px solid #2A1A20" }}>
+                <strong style={{ color: COLORS.redSoft }}>Critical Insight:</strong> With a 1.85 avg rating and 68.75% one-star reviews, Zomato is experiencing a service crisis. The gap between its strong platform UX (ease of use 79.2% positive) and catastrophic post-order experience (support 88.5% negative, refunds 92.9% negative) reveals that users love the ordering experience but are destroyed by what happens after. This is a classic "delivery gap" — promises made by the platform are not kept by operations.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== CUSTOMER JOURNEY ==================== */}
+        {activeSection === "journey" && (
+          <div>
+            <div style={{ marginBottom: 20, fontSize: 13, color: COLORS.textDim }}>
+              Mapping all 13 touchpoints from app discovery to churn. Each stage shows mention frequency, sentiment split, and average rating from 480 reviews.
+            </div>
+
+            {/* Journey Flow */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, marginBottom: 28 }}>
+              {journeyStages.map((s, i) => {
+                const barWidth = Math.max(s.pct * 2, 8);
+                return (
+                  <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px",
+                    background: i % 2 === 0 ? COLORS.card : "transparent", borderRadius: 8, border: i % 2 === 0 ? `1px solid ${COLORS.border}` : "none" }}>
+                    <span style={{ fontSize: 20, width: 32, textAlign: "center" }}>{s.icon}</span>
+                    <div style={{ width: 200, flexShrink: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.white }}>{s.name}</div>
+                      <div style={{ fontSize: 10, color: COLORS.textDim }}>
+                        <span style={{ padding: "1px 5px", borderRadius: 3, background: s.type === "platform" ? "#1A1A3D" : s.type === "non-platform" ? "#3D1A1A" : "#2D2D1A",
+                          color: s.type === "platform" ? "#8888FF" : s.type === "non-platform" ? "#FF8888" : "#DDDD88", fontSize: 9, fontWeight: 600 }}>
+                          {s.type === "both" ? "PLATFORM + OPERATIONS" : s.type === "platform" ? "PLATFORM" : "OPERATIONS"}
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <SentimentBar pos={s.pos} neg={s.neg} neu={s.neu} height={12} />
+                    </div>
+                    <div style={{ width: 110, textAlign: "right", flexShrink: 0 }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace",
+                        color: s.avg >= 3.5 ? COLORS.greenSoft : s.avg >= 2.5 ? COLORS.yellowSoft : COLORS.redSoft }}>{s.avg}</span>
+                      <span style={{ fontSize: 10, color: COLORS.textDim, marginLeft: 4 }}>avg</span>
+                      <span style={{ fontSize: 11, color: COLORS.textDim, marginLeft: 8 }}>{s.count} mentions</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Journey Insight Boxes */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div style={{ background: COLORS.card, borderRadius: 12, padding: 20, border: `1px solid ${COLORS.border}` }}>
+                <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: COLORS.greenSoft }}>Pre-Order Strengths (Stages 1–3)</h4>
+                <div style={{ fontSize: 12, color: COLORS.textDim, lineHeight: 1.7 }}>
+                  The onboarding and browsing experience are Zomato's strongest assets. Ease of use scores 79.2% positive, and restaurant variety at 67.4% positive shows strong marketplace breadth. Users who love the app often cite its organized layout, intuitive filters, and smooth navigation. First-time users are generally impressed. However, GPS/location errors (81.2% negative) and cart glitches represent friction points that can derail even the best first impressions.
+                </div>
+              </div>
+              <div style={{ background: COLORS.card, borderRadius: 12, padding: 20, border: `1px solid ${COLORS.border}` }}>
+                <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: COLORS.yellowSoft }}>Mid-Order Friction (Stages 4–7)</h4>
+                <div style={{ fontSize: 12, color: COLORS.textDim, lineHeight: 1.7 }}>
+                  Value perception is where doubt begins. Pricing concerns (65.4% negative), payment issues (78.3% negative), and membership disappointment (81.8% negative) create a "sticker shock" moment. Users see inflated prices vs dine-in, multiple fee layers (platform, packaging, delivery, tax), and membership perks that feel hollow. ETA inaccuracy (87.0% negative) during tracking further erodes trust before food even arrives.
+                </div>
+              </div>
+              <div style={{ background: COLORS.card, borderRadius: 12, padding: 20, border: `1px solid ${COLORS.border}` }}>
+                <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: COLORS.redSoft }}>Post-Delivery Collapse (Stages 8–11)</h4>
+                <div style={{ fontSize: 12, color: COLORS.textDim, lineHeight: 1.7 }}>
+                  This is where the customer experience catastrophically breaks down. Delivery delays (85.6% negative) are compounded by order stacking (100% negative). When things go wrong — missing items (100% negative), wrong orders (88.2% negative), spilled food (92.3% negative) — the resolution system fails entirely. Post-order support is 88.5% negative with chatbot-only support at 93.3% negative. Cancellation policy (92.5% negative) and refund issues (92.9% negative) trap users in paid orders they don't want.
+                </div>
+              </div>
+              <div style={{ background: COLORS.card, borderRadius: 12, padding: 20, border: `1px solid ${COLORS.border}` }}>
+                <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: "#FF6B6B" }}>Trust Erosion & Churn (Stages 12–13)</h4>
+                <div style={{ fontSize: 12, color: COLORS.textDim, lineHeight: 1.7 }}>
+                  The cumulative effect is devastating. Trust perception hits 93.9% negative with scam/fraud language at 96.6% negative — users aren't just unhappy, they feel deceived. Auto-added tips (90.7% negative), misleading offers, and non-transparent policies fuel this. 12.3% of all reviewers explicitly mention uninstalling or switching (91.5% negative), while 10% reference declining quality from "used to be good." Long-term loyal users (72.2% negative) are the most vocal — this isn't new user disillusion, it's veteran betrayal.
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== KEYWORD ANALYSIS ==================== */}
+        {activeSection === "keywords" && (
+          <div>
+            <div style={{ display: "flex", gap: 10, marginBottom: 20, flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600 }}>Filter:</span>
+              {["all", "critical", "high", "medium", "strength"].map(f => (
+                <button key={f} onClick={() => setKeywordFilter(f)}
+                  style={{ padding: "5px 12px", borderRadius: 5, border: "none", cursor: "pointer", fontSize: 11, fontWeight: 600, fontFamily: "inherit",
+                    textTransform: "capitalize",
+                    background: keywordFilter === f ? COLORS.accent : "#1E1E2E",
+                    color: keywordFilter === f ? "#fff" : COLORS.textDim }}>
+                  {f}
+                </button>
+              ))}
+              <span style={{ fontSize: 12, color: COLORS.textDim, fontWeight: 600, marginLeft: 12 }}>Sort:</span>
+              {[["count", "Mentions"], ["neg", "Most Negative"], ["avg", "Lowest Rating"]].map(([k, l]) => (
+                <button key={k} onClick={() => setSortBy(k)}
+                  style={{ padding: "5px 12px", borderRadius: 5, border: "none", cursor: "pointer", fontSize: 11, fontWeight: 600, fontFamily: "inherit",
+                    background: sortBy === k ? "#2A2A4A" : "transparent",
+                    color: sortBy === k ? COLORS.text : COLORS.textDim }}>
+                  {l}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ fontSize: 11, color: COLORS.textDim, marginBottom: 16 }}>
+              Showing {filteredKeywords.length} keywords · Each keyword shows mention count, % of 480 reviews, sentiment split (negative/neutral/positive), and avg rating
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {filteredKeywords.map((k, i) => (
+                <div key={k.keyword} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px",
+                  background: i % 2 === 0 ? COLORS.card : "transparent", borderRadius: 6 }}>
+                  <div style={{ width: 26, fontSize: 12, color: COLORS.textDim, fontFamily: "'JetBrains Mono', monospace", textAlign: "right" }}>{i + 1}</div>
+                  <div style={{ width: 200, flexShrink: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.white }}>{k.keyword}</div>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 2 }}>
+                      <SeverityBadge severity={k.severity} />
+                      <span style={{ fontSize: 9, color: COLORS.textDim }}>{k.stage}</span>
+                    </div>
+                  </div>
+                  <div style={{ width: 70, flexShrink: 0, textAlign: "center" }}>
+                    <div style={{ fontSize: 16, fontWeight: 800, fontFamily: "'JetBrains Mono', monospace", color: COLORS.white }}>{k.count}</div>
+                    <div style={{ fontSize: 9, color: COLORS.textDim }}>{k.pct}% of all</div>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 120 }}>
+                    <SentimentBar pos={k.pos} neg={k.neg} neu={k.neu} height={10} />
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, color: COLORS.textDim, marginTop: 2 }}>
+                      <span style={{ color: COLORS.redSoft }}>{k.neg}%</span>
+                      <span style={{ color: COLORS.greenSoft }}>{k.pos}%</span>
+                    </div>
+                  </div>
+                  <div style={{ width: 50, textAlign: "right", flexShrink: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace",
+                      color: k.avg >= 3.5 ? COLORS.greenSoft : k.avg >= 2.5 ? COLORS.yellowSoft : COLORS.redSoft }}>{k.avg}</div>
+                    <div style={{ fontSize: 9, color: COLORS.textDim }}>avg ★</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* 100% negative keywords */}
+            <div style={{ marginTop: 24, background: "#1C1118", borderRadius: 12, padding: 20, border: "1px solid #3D1114" }}>
+              <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: COLORS.redSoft }}>Keywords with 100% Negative Sentiment</h4>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {keywordData.filter(k => k.neg === 100).map(k => (
+                  <span key={k.keyword} style={{ padding: "4px 10px", borderRadius: 6, background: "#2A1118", border: "1px solid #4A1A22",
+                    fontSize: 11, fontWeight: 600, color: COLORS.redSoft }}>
+                    {k.keyword} ({k.count})
+                  </span>
+                ))}
+              </div>
+              <div style={{ fontSize: 11, color: COLORS.textDim, marginTop: 10 }}>
+                These keywords have zero positive reviews — every single user mentioning these topics had a negative experience. These are the most urgent areas requiring immediate intervention.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================== PLATFORM EXPERIENCE ==================== */}
+        {activeSection === "platform" && (
+          <div>
+            <div style={{ marginBottom: 20, fontSize: 13, color: COLORS.textDim }}>
+              Platform experience covers everything the user interacts with digitally: app UI, navigation, order flow, payment, tracking, offers, and customer support systems.
+            </div>
+
+            {/* Platform stages detail */}
+            {[
+              { title: "App Discovery & Onboarding", avg: 2.8, icon: "📱", findings: [
+                { label: "Ease of Use", detail: "79.2% positive (4.23 avg) — the single strongest sentiment across all keywords. Users praise organized layout, clear sections, intuitive filtering. First-time users consistently call it 'simple' and 'convenient'.", type: "pos" },
+                { label: "App Navigation", detail: "75.0% positive (3.75 avg) — search, filter, and sorting features are well-received. Users can quickly find what they want.", type: "pos" },
+                { label: "UI/Interface", detail: "50/50 split — while many love the design, a significant number report glitches, recent UI updates breaking UPI payment flows, and inconsistent behavior across devices.", type: "mixed" },
+                { label: "Sign Up/Account Issues", detail: "100% negative (1.08 avg) — 24 mentions of account blocks, login issues, COD option removal tied to payment disputes. Users feel locked out of their own accounts.", type: "neg" },
+                { label: "GPS/Location Detection", detail: "81.2% negative (1.62 avg) — wrong location auto-detection, address pin mismatches, and orders placed in wrong franchise/city are recurring frustrations.", type: "neg" },
+              ]},
+              { title: "Order Placement & Cart", avg: 2.29, icon: "🛒", findings: [
+                { label: "Cart Stability", detail: "75% negative — users report items auto-removing from cart when adding new items. A critical UX bug disrupting order flow.", type: "neg" },
+                { label: "Checkout Flow", detail: "Delivery tip is auto-defaulted without clear user consent. Users discover unwanted tips only after placing orders with no way to edit post-placement.", type: "neg" },
+                { label: "Schedule Orders", detail: "66.7% negative — orders scheduled hours in advance get cancelled 30 mins before delivery. Defeats the entire purpose of the feature.", type: "neg" },
+              ]},
+              { title: "Payment Experience", avg: 1.75, icon: "💳", findings: [
+                { label: "UPI/Payment Flow Breaks", detail: "78.3% negative — recent app updates broke UPI ID-based payments, forcing users into other methods. Some users report COD removal after disputes.", type: "neg" },
+                { label: "Forced Payment for Bad Orders", detail: "Users are charged full amount even when orders are severely delayed, cancelled by restaurant, or items are missing. No grace period.", type: "neg" },
+                { label: "Price Transparency", detail: "Multiple fee layers (platform fee, packaging, delivery, GST) are not clearly communicated upfront. Total at checkout is significantly higher than menu price.", type: "neg" },
+              ]},
+              { title: "Offers & Membership", avg: 2.35, icon: "🎫", findings: [
+                { label: "Membership Perception", detail: "81.8% negative (1.70 avg) — Gold/Pro members report no meaningful benefits. Free delivery thresholds, lack of real discounts, and continued high fees make memberships feel worthless.", type: "neg" },
+                { label: "Offer Execution", detail: "BOGO and '5th meal free' offers are frequently reported as unclaimed due to app errors, technical glitches, or hidden conditions. 80% negative.", type: "neg" },
+                { label: "Coupon System", detail: "Coupons auto-applied to lower-value orders consume the full coupon, wasting value. Coupon conditions are not clearly communicated.", type: "neg" },
+                { label: "Discounts Availability", detail: "41.1% positive — when offers do work, users appreciate them. This is the one area with meaningful positive sentiment in the value chain.", type: "mixed" },
+              ]},
+              { title: "Waiting & Live Tracking", avg: 2.03, icon: "⏳", findings: [
+                { label: "Live Tracking Feature", detail: "77.8% positive (4.15 avg) — when working, users love the real-time visibility into delivery partner location. One of the top-rated features.", type: "pos" },
+                { label: "ETA Accuracy", detail: "87.0% negative (1.46 avg) — the shown delivery time consistently underestimates actual delivery by 2-3x. Users report 25-min ETAs turning into 1+ hour waits.", type: "neg" },
+                { label: "ETA Auto-Updating", detail: "Delivery times silently increase post-order. Users feel deceived when 12-min ETAs become 40-min waits without explanation or option to cancel.", type: "neg" },
+              ]},
+              { title: "Post-Order Customer Support", avg: 1.46, icon: "🤖", findings: [
+                { label: "Chatbot-Only System", detail: "93.3% negative (1.27 avg) — the shift from human agents to bot-only support is the most complained-about change. Users describe bots giving circular, unhelpful automated replies.", type: "neg" },
+                { label: "No Human Escalation", detail: "100% negative (1.17 avg) — users cannot reach a human agent by any channel. Phone numbers don't work, chat has no human option, email gets automated responses.", type: "neg" },
+                { label: "Complaint Resolution Rate", detail: "96.3% negative (1.19 avg) — complaints go unresolved with generic 'we understand your concern' messages. Multi-day email chains lead nowhere.", type: "neg" },
+                { label: "Support Attitude", detail: "87.5% negative when human support is reached — reports of rudeness, dismissiveness, and premature chat termination.", type: "neg" },
+              ]},
+              { title: "Cancellation & Refund System", avg: 1.29, icon: "❌", findings: [
+                { label: "Cancellation Window", detail: "100% negative — users trying to cancel within 1 minute of ordering are blocked. The 'cancel' button exists but either doesn't work or leads to non-refundable cancellation.", type: "neg" },
+                { label: "No-Refund Policy", detail: "90% negative (1.35 avg) — cancellations incur 25-30% charges even within seconds of ordering. Full charges applied when restaurants cancel.", type: "neg" },
+                { label: "Refund as Coupon", detail: "72.7% negative — instead of monetary refunds, users receive time-limited coupons (30-day expiry) forcing re-orders to recover money.", type: "neg" },
+                { label: "Partial Refunds for Missing Items", detail: "Users pay full price but receive partial refunds (e.g., Rs 115 refund for Rs 260 missing item). No transparent calculation shared.", type: "neg" },
+              ]},
+            ].map(section => (
+              <div key={section.title} style={{ background: COLORS.card, borderRadius: 12, padding: 20, border: `1px solid ${COLORS.border}`, marginBottom: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: COLORS.white }}>{section.icon} {section.title}</h3>
+                  <span style={{ fontSize: 14, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace",
+                    color: section.avg >= 3.5 ? COLORS.greenSoft : section.avg >= 2.5 ? COLORS.yellowSoft : COLORS.redSoft }}>{section.avg} avg ★</span>
+                </div>
+                {section.findings.map((f, i) => (
+                  <div key={i} style={{ padding: "10px 14px", marginBottom: 6, borderRadius: 6,
+                    background: f.type === "neg" ? "#1A1115" : f.type === "pos" ? "#111A14" : "#1A1A14",
+                    borderLeft: `3px solid ${f.type === "neg" ? COLORS.redSoft : f.type === "pos" ? COLORS.greenSoft : COLORS.yellowSoft}` }}>
+                    <div style={{ fontWeight: 700, fontSize: 12, color: COLORS.white, marginBottom: 3 }}>{f.label}</div>
+                    <div style={{ fontSize: 11, color: COLORS.textDim, lineHeight: 1.6 }}>{f.detail}</div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ==================== NON-PLATFORM EXPERIENCE ==================== */}
+        {activeSection === "nonplatform" && (
+          <div>
+            <div style={{ marginBottom: 20, fontSize: 13, color: COLORS.textDim }}>
+              Non-platform experience covers everything that happens in the physical world: delivery logistics, food quality, restaurant operations, packaging, and partner behavior.
+            </div>
+
+            {[
+              { title: "Delivery Operations", avg: 1.85, icon: "🚴", findings: [
+                { label: "Chronic Late Delivery", detail: "85.6% negative (1.52 avg) — 125 out of 480 reviewers mention late deliveries. Restaurants 1-2 km away taking 1+ hour. This is the most frequently mentioned operational issue. The gap between promised and actual delivery time erodes trust with every order.", type: "neg" },
+                { label: "Order Stacking/Clubbing", detail: "100% negative (1.00 avg) — the single worst-rated keyword. Zomato's policy of assigning multiple deliveries to one partner turns 15-min deliveries into 1-hour waits. Users pay premium delivery fees for shared service. Gold members with 'priority delivery' report the same stacking.", type: "neg" },
+                { label: "Delivery Partner Behavior", detail: "83.8% negative (1.64 avg) — 105 mentions. Issues include: not accepting calls, refusing delivery at doorstep, marking orders delivered without actual delivery, wrong number in system, rudeness. Partners appear under-resourced and over-assigned.", type: "neg" },
+                { label: "GPS Routing Failures", detail: "81.2% negative — delivery partners call asking for directions because GPS shows wrong location. Some orders delivered to wrong address entirely. Map pin vs typed address mismatch is a systemic bug.", type: "neg" },
+                { label: "On-Time When It Works", detail: "45.5% positive (2.84 avg) — when deliveries are on time, satisfaction jumps significantly. This proves the model CAN work — the issue is consistency.", type: "mixed" },
+              ]},
+              { title: "Food Quality & Integrity", avg: 2.23, icon: "🍔", findings: [
+                { label: "Missing Items", detail: "100% negative (1.06 avg) — 33 mentions with zero positive reviews. Items paid for but not delivered, with only partial refunds offered. This is a fulfillment integrity issue between restaurant and delivery.", type: "neg" },
+                { label: "Wrong Orders", detail: "88.2% negative (1.53 avg) — receiving completely different items than ordered. Some users suspect Zomato doesn't source from the chosen restaurant at all.", type: "neg" },
+                { label: "Cold/Stale Food", detail: "55.8% negative overall food quality sentiment. Directly correlated with delivery delays and order stacking — food sits with the partner for 40+ mins during multi-drop routes.", type: "neg" },
+                { label: "Quality Gap vs Dine-In", detail: "Multiple users report that the same dish from the same restaurant tastes significantly worse when delivered vs eaten in-store. This may relate to different preparation for delivery, or degradation during transit.", type: "neg" },
+                { label: "Portion Discrepancy", detail: "85.7% negative — users receive significantly smaller portions than expected for the price (e.g., ₹450 mandi arriving as quarter-plate). Menu photos don't match actual portions.", type: "neg" },
+              ]},
+              { title: "Packaging & Food Condition", avg: 1.31, icon: "📦", findings: [
+                { label: "Food Spillage", detail: "92.3% negative (1.31 avg) — food leaking, spilling inside bags, containers opening during transit. Delivery partners attempt to handover damaged food without accountability.", type: "neg" },
+                { label: "Packaging Charges Controversy", detail: "71.4% negative — users are charged ₹30-40 'restaurant packaging charges' on top of other fees, yet receive food in flimsy containers that don't protect during delivery. The charge doesn't match the quality.", type: "neg" },
+                { label: "Tampered/Open Packaging", detail: "Reports of broken seals, opened containers, and suspected tampering. Users feel unsafe about food hygiene during delivery.", type: "neg" },
+              ]},
+              { title: "Restaurant-Side Operations", avg: 2.0, icon: "🏪", findings: [
+                { label: "Restaurant Cancellations", detail: "Restaurants cancel orders 30-60 mins after placement citing 'items unavailable.' Users who planned meals are left without food and sometimes without refund.", type: "neg" },
+                { label: "Availability Mismatch", detail: "Items shown as available on app are out of stock at restaurant. Particularly common with specific flavors (ice cream) and promotional items. Users receive calls asking to substitute, disrupting the order.", type: "neg" },
+                { label: "Price vs Menu Discrepancy", detail: "Menu prices on Zomato are consistently higher than restaurant's own prices. Users report 30-100% markup before any platform fees are applied.", type: "neg" },
+                { label: "Preparation Delays", detail: "Some restaurants consistently take 30-40 mins to prepare but app shows 15-min ETA. There's a disconnect between restaurant prep time and app's promised time.", type: "neg" },
+              ]},
+            ].map(section => (
+              <div key={section.title} style={{ background: COLORS.card, borderRadius: 12, padding: 20, border: `1px solid ${COLORS.border}`, marginBottom: 16 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: COLORS.white }}>{section.icon} {section.title}</h3>
+                  <span style={{ fontSize: 14, fontWeight: 700, fontFamily: "'JetBrains Mono', monospace", color: COLORS.redSoft }}>{section.avg} avg ★</span>
+                </div>
+                {section.findings.map((f, i) => (
+                  <div key={i} style={{ padding: "10px 14px", marginBottom: 6, borderRadius: 6,
+                    background: f.type === "neg" ? "#1A1115" : f.type === "pos" ? "#111A14" : "#1A1A14",
+                    borderLeft: `3px solid ${f.type === "neg" ? COLORS.redSoft : f.type === "pos" ? COLORS.greenSoft : COLORS.yellowSoft}` }}>
+                    <div style={{ fontWeight: 700, fontSize: 12, color: COLORS.white, marginBottom: 3 }}>{f.label}</div>
+                    <div style={{ fontSize: 11, color: COLORS.textDim, lineHeight: 1.6 }}>{f.detail}</div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ==================== CRITICAL GAPS ==================== */}
+        {activeSection === "gaps" && (
+          <div>
+            <div style={{ marginBottom: 20, fontSize: 13, color: COLORS.textDim }}>
+              Cross-referencing sentiment data across all journey stages to identify systemic gaps between customer expectations and actual experience.
+            </div>
+
+            {[
+              { title: "GAP 1: The Promise vs Reality Delivery Gap", severity: "critical", impact: "43.3% of reviews (208 mentions)",
+                detail: "Zomato's ETA algorithm systematically under-promises delivery times. Users consistently report 25-min ETAs turning into 60-80 min actual deliveries. The root cause is order stacking — cost-optimization for Zomato, experience destruction for users. The ETA keeps auto-updating silently, giving users no agency to cancel or plan alternatives. This single gap drives the highest volume of negative reviews.",
+                data: "ETA Inaccuracy: 87.0% negative | Late Delivery: 85.6% negative | Order Stacking: 100% negative | On-time (when it works): 45.5% positive" },
+              { title: "GAP 2: Customer Support Black Hole", severity: "critical", impact: "43.3% of reviews (208 mentions)",
+                detail: "The transition from human agents to chatbot-only support has created a complete resolution failure. Users with legitimate issues (missing items, spilled food, wrong orders) enter an infinite loop of automated responses. There is no escalation path — no phone, no email that gets human response, no in-app option for human chat. The bot gives pre-scripted answers that don't address specific issues. Users describe 15-minute bot arguments, abrupt chat terminations, and zero accountability.",
+                data: "Chatbot-Only: 93.3% negative | No Human Access: 100% negative | Complaint Resolution: 96.3% negative | Rude Staff (when reached): 87.5% negative" },
+              { title: "GAP 3: The Cancellation Trap", severity: "critical", impact: "28.3% of reviews (136 mentions)",
+                detail: "Users who need to cancel — even within seconds of placing an order — face a punitive system. The cancel button exists but either doesn't work, routes through a bot that argues against cancellation, or charges 25-30% cancellation fees. When restaurants cancel, users still bear costs. The refund-as-coupon model (30-day expiry) forces users to re-order to recover their money, trapping them in the ecosystem rather than making them whole. This is perceived as the most 'unfair' aspect of the platform.",
+                data: "Cancellation Policy: 92.5% negative | No Refund on Cancel: 90.0% negative | Refund Issues: 92.9% negative | Coupon Instead of Refund: 72.7% negative" },
+              { title: "GAP 4: Trust Destruction Through Non-Transparency", severity: "critical", impact: "20.6% of reviews (99 mentions)",
+                detail: "Multiple practices have shifted user perception from 'expensive but convenient' to 'actively deceptive.' Auto-adding delivery tips without clear consent (90.7% negative), non-working BOGO offers, hidden fee layering, and membership perks that don't deliver have created a fraud narrative. 12.1% of users use words like 'scam,' 'fraud,' 'cheat,' and 'loot' — these aren't complaints, they're accusations. When 96.6% of users discussing trust use negative language, the brand has a reputation crisis.",
+                data: "Scam/Fraud Perception: 96.6% negative | Tip Auto-Added: 90.7% negative | Transparency: 100% negative | Hidden Charges: 77.8% negative" },
+              { title: "GAP 5: The Membership Value Collapse", severity: "high", impact: "9.2% of reviews (44 mentions)",
+                detail: "Gold/Pro membership is positioned as a premium tier but users report no perceptible difference. Free delivery thresholds are too high, discounts are negligible, and 'priority delivery' still results in stacked orders. Users paying for membership feel doubly cheated — they're paying a premium for the same broken experience. 81.8% negative sentiment means the membership program is actively harming brand perception rather than driving loyalty.",
+                data: "Membership Value: 81.8% negative | Offers/Discounts: 50.7% negative | Declining Quality: 85.4% negative" },
+              { title: "GAP 6: The Loyal User Betrayal", severity: "high", impact: "7.5% of reviews (36 mentions)",
+                detail: "Perhaps the most strategically dangerous gap. Long-term users who identify as loyal Zomato users of 5-10+ years report the sharpest decline in experience. They remember when human support was available, when deliveries were direct, when refunds were fair. Their reviews are the most detailed and emotionally charged. With 72.2% negative sentiment among self-identified loyal users, Zomato is losing its most valuable cohort — the ones with highest LTV who also influence others' decisions.",
+                data: "Loyalty/Long-term: 72.2% negative | Declining Quality: 85.4% negative | Uninstall Intent: 91.5% negative" },
+            ].map((gap, i) => (
+              <div key={i} style={{ background: COLORS.card, borderRadius: 12, padding: 20, border: `1px solid ${COLORS.border}`, marginBottom: 16,
+                borderLeft: `4px solid ${gap.severity === "critical" ? COLORS.redSoft : COLORS.yellowSoft}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+                  <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: COLORS.white }}>{gap.title}</h3>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexShrink: 0 }}>
+                    <SeverityBadge severity={gap.severity} />
+                    <span style={{ fontSize: 10, color: COLORS.textDim }}>{gap.impact}</span>
+                  </div>
+                </div>
+                <div style={{ fontSize: 12, color: COLORS.textDim, lineHeight: 1.7, marginBottom: 10 }}>{gap.detail}</div>
+                <div style={{ padding: "8px 12px", background: "#0A0A0F", borderRadius: 6, fontSize: 11, color: COLORS.textDim, fontFamily: "'JetBrains Mono', monospace", lineHeight: 1.8 }}>{gap.data}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* ==================== RECOMMENDATIONS ==================== */}
+        {activeSection === "recommendations" && (
+          <div>
+            <div style={{ marginBottom: 20, fontSize: 13, color: COLORS.textDim }}>
+              Prioritized action plan based on sentiment severity, mention volume, and strategic impact on customer retention.
+            </div>
+
+            {[
+              { priority: "P0", label: "IMMEDIATE (Week 1–2)", color: COLORS.redSoft, items: [
+                { action: "Restore Human Support Escalation Path", detail: "Add a 'Speak to Agent' option in support chat after 2 bot interactions fail. Current 93.3% negative on chatbot and 100% negative on 'no human access' means the support system is not functional. Even a callback request system would help. This single change addresses the #1 pain point across 208 reviews.", kpi: "Target: Reduce support-related 1-star reviews by 40% in 30 days" },
+                { action: "Fix Cancellation Grace Period", detail: "Allow free cancellation within 60 seconds of placing an order — no questions asked, full refund. 92.5% negative on cancellation and 100% negative on cancellation window show users feel trapped. This is a trust-rebuilding measure that costs very little (restaurants don't start prep in 60 seconds).", kpi: "Target: Eliminate 'cancel trap' complaint category" },
+                { action: "Stop Silent ETA Auto-Updates", detail: "When ETA changes by >10 mins, push an explicit notification with option to cancel for free. Users currently discover delays passively. 87% negative on ETA inaccuracy shows this is a transparency crisis, not a logistics one.", kpi: "Target: Reduce ETA-related complaints by 50%" },
+                { action: "Remove Auto-Added Tip Default", detail: "Change tip to opt-in, not opt-out. Auto-adding tips is the single practice most associated with 'scam' language in reviews (90.7% negative). This is a quick config change with massive trust impact.", kpi: "Target: Eliminate tip-related complaints entirely" },
+              ]},
+              { priority: "P1", label: "SHORT-TERM (Month 1–2)", color: COLORS.yellowSoft, items: [
+                { action: "Rebuild Refund System to Monetary-First", detail: "Default refund should be original payment method, not coupons. Offer coupons as a bonus on top, not a replacement. 92.9% negative on refunds and 72.7% negative on coupon-based refunds show users perceive this as retention-through-coercion.", kpi: "Target: Refund satisfaction above 50% positive" },
+                { action: "Cap Order Stacking for Paying Customers", detail: "Limit delivery partners to 1 active order within 2km radius, or 2 only if strictly en-route. Current stacking policy (100% negative) destroys delivery times and food quality simultaneously. For Gold/Pro members, enforce strict single-order delivery.", kpi: "Target: Reduce stacking-related delays by 70%" },
+                { action: "Honest ETA Calibration", detail: "Add buffer to displayed ETA to be accurate rather than optimistic. If actual median delivery is 45 min, show 45 min — not 25 min. Users are angrier about broken promises than about honest wait times. Several positive reviews explicitly say 'even late delivery is fine if the time shown is accurate.'", kpi: "Target: Delivered within ETA > 80% of orders" },
+                { action: "Price Transparency Overhaul", detail: "Show total cost estimate (including all fees) on menu browsing, not just at checkout. Display clear breakdown: base price + platform fee + packaging + delivery + tax. Users feel ambushed when ₹200 menu items become ₹400 at checkout.", kpi: "Target: Reduce price-related complaints by 40%" },
+              ]},
+              { priority: "P2", label: "MEDIUM-TERM (Quarter 1–2)", color: COLORS.greenSoft, items: [
+                { action: "Membership Value Redesign", detail: "Current membership is 81.8% negative. Redesign with tangible benefits: guaranteed single-delivery (no stacking), human support priority queue, real free delivery (no minimum), meaningful restaurant discounts. Membership should feel premium, not cosmetic.", kpi: "Target: Membership sentiment above 50% positive" },
+                { action: "Restaurant Quality Scoring & Accountability", detail: "Implement public quality scores for restaurants based on order accuracy, packaging, and complaint rate. Penalize repeat offenders. 100% negative on missing items and 88.2% on wrong orders show restaurant-side quality control is absent.", kpi: "Target: Missing/wrong item complaints reduced by 60%" },
+                { action: "Delivery Partner Experience Investment", detail: "83.8% negative sentiment around delivery partners reflects partners who are overworked (stacking), underpaid, and unaccountable. Invest in partner training, reasonable order loads, correct contact info in app, and GPS accuracy improvements.", kpi: "Target: Delivery partner complaint rate below 15%" },
+                { action: "GPS & Address System Overhaul", detail: "Fix the map-pin vs text-address mismatch. Allow users to save verified addresses. Improve location auto-detection. 81.2% negative on GPS/location is a solvable technical problem affecting 10% of all reviews.", kpi: "Target: Address-related delivery failures below 2%" },
+              ]},
+              { priority: "P3", label: "LONG-TERM (6–12 Months)", color: "#8888FF", items: [
+                { action: "Win Back Churned Loyal Users", detail: "Create a targeted win-back campaign for users who explicitly mentioned uninstalling (12.3% of reviewers). Personal outreach, acknowledgment of past issues, and meaningful incentives. These users were brand advocates who feel betrayed — recovery here has 3-5x ROI vs new user acquisition.", kpi: "Target: Re-activate 20% of churned loyal users" },
+                { action: "Trust Transparency Dashboard", detail: "Build a public-facing quality dashboard showing delivery accuracy %, refund processing times, and support resolution rates. When 96.6% of trust-related mentions are negative, only radical transparency can rebuild credibility.", kpi: "Target: Shift trust sentiment from 3% to 30% positive" },
+                { action: "Proactive Issue Detection & Resolution", detail: "Use real-time order tracking data to detect delays and quality issues before users complain. Auto-trigger compensation (partial refund, free delivery next order) when delivery exceeds ETA by >50%. Shift from reactive complaint handling to proactive service recovery.", kpi: "Target: 50% reduction in support ticket volume" },
+              ]},
+            ].map(tier => (
+              <div key={tier.priority} style={{ marginBottom: 24 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                  <span style={{ padding: "4px 10px", borderRadius: 5, fontWeight: 800, fontSize: 12, fontFamily: "'JetBrains Mono', monospace", background: tier.color + "22", color: tier.color, border: `1px solid ${tier.color}44` }}>{tier.priority}</span>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: COLORS.white }}>{tier.label}</h3>
+                </div>
+                {tier.items.map((item, i) => (
+                  <div key={i} style={{ background: COLORS.card, borderRadius: 10, padding: "16px 18px", border: `1px solid ${COLORS.border}`, marginBottom: 8 }}>
+                    <div style={{ fontWeight: 700, fontSize: 13, color: COLORS.white, marginBottom: 6 }}>{item.action}</div>
+                    <div style={{ fontSize: 11, color: COLORS.textDim, lineHeight: 1.7, marginBottom: 8 }}>{item.detail}</div>
+                    <div style={{ padding: "5px 10px", background: "#0A0A0F", borderRadius: 4, fontSize: 10, color: tier.color, fontWeight: 600 }}>{item.kpi}</div>
+                  </div>
+                ))}
+              </div>
+            ))}
+
+            {/* Final Summary */}
+            <div style={{ background: "linear-gradient(135deg, #1A0F11, #13131A, #0F111A)", borderRadius: 12, padding: 24, border: `1px solid ${COLORS.border}`, marginTop: 16 }}>
+              <h3 style={{ margin: "0 0 12px", fontSize: 15, fontWeight: 700, color: COLORS.white }}>Bottom Line</h3>
+              <div style={{ fontSize: 12, color: COLORS.textDim, lineHeight: 1.8 }}>
+                Zomato has a fundamentally strong product — ease of use (79.2% positive), live tracking (77.8% positive), and restaurant variety (67.4% positive) prove the platform experience works. The crisis is operational, not product-based. Three systemic failures — delivery time dishonesty, support system collapse, and punitive cancellation/refund policies — are driving 76.7% negative sentiment and active churn among loyal users. The most dangerous signal is the fraud/scam narrative (96.6% negative) which, if left unchecked, will be nearly impossible to reverse. The good news: the fixes are known, measurable, and prioritizable. Execution speed is the differentiator.
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<ZomatoReport />)
+
+</script>
+
+</body>
+</html>
